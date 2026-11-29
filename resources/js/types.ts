@@ -33,6 +33,7 @@ export interface Branding {
     contact_email: string | null;
     version: string;
     logo_url: string | null;
+    favicon_url: string | null;
     launched_on: string | null;
 }
 

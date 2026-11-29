@@ -4,8 +4,10 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Services\BrandingSettings;
+use Closure;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -35,7 +37,12 @@ class BrandingController extends Controller
             'about_page_visible' => ['sometimes', 'boolean'],
             'boilerplate_credit_visible' => ['sometimes', 'boolean'],
             'logo' => ['nullable', Rule::prohibitedIf($request->boolean('remove_logo')), 'image', 'mimes:png,jpg,jpeg,webp', 'max:2048', 'dimensions:max_width=4096,max_height=4096'],
+            'remove_favicon' => ['sometimes', 'boolean'],
+            // ICO or PNG only: an uploaded SVG could carry script. The last rule reads the file itself, so a file
+            // that only claims to be an icon (by its name or declared type) is refused too.
+            'favicon' => ['nullable', Rule::prohibitedIf($request->boolean('remove_favicon')), 'file', 'mimes:ico,png', 'max:512', $this->isIconImage(...)],
         ], [
+            'favicon.mimes' => 'Upload the favicon as an ICO or PNG file.',
             'version.regex' => 'Enter a version such as 1.0.0 or 1.0.0-beta.1.',
         ]);
 
@@ -50,8 +57,22 @@ class BrandingController extends Controller
             $validated['organisation_name'] ?? null,
             $validated['service_name'] ?? null,
             $validated['contact_email'] ?? null,
+            $request->file('favicon'),
+            (bool) ($validated['remove_favicon'] ?? false),
         );
 
         return back()->with('status', __('Branding updated.'));
+    }
+
+    /**
+     * The favicon must really be a PNG or ICO image, judged from its contents.
+     */
+    private function isIconImage(string $attribute, mixed $value, Closure $fail): void
+    {
+        $info = $value instanceof UploadedFile ? @getimagesize($value->getRealPath()) : false;
+
+        if ($info === false || ! in_array($info[2], [IMAGETYPE_PNG, IMAGETYPE_ICO], true)) {
+            $fail('Upload the favicon as an ICO or PNG file.');
+        }
     }
 }

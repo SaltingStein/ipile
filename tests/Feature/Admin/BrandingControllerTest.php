@@ -22,7 +22,7 @@ class BrandingControllerTest extends TestCase
         $manager = $this->manager();
         $this->actingAs($manager)->get(route('admin.branding.edit'))->assertOk()
             ->assertInertia(fn (Assert $page) => $page->component('Admin/Branding')
-                ->where('settings', ['name' => 'Ìpìlẹ̀', 'organisation_name' => null, 'service_name' => null, 'contact_email' => null, 'version' => '0.1.0', 'logo_url' => null, 'launched_on' => null]));
+                ->where('settings', ['name' => 'Ìpìlẹ̀', 'organisation_name' => null, 'service_name' => null, 'contact_email' => null, 'version' => '0.1.0', 'logo_url' => null, 'favicon_url' => null, 'launched_on' => null]));
 
         $this->actingAs($manager)->from(route('admin.branding.edit'))->post(route('admin.branding.update'), [
             'name' => 'Ruby Workspace', 'version' => '1.2.3-beta.1', 'remove_logo' => false,
@@ -255,6 +255,84 @@ class BrandingControllerTest extends TestCase
             'logo' => UploadedFile::fake()->image('logo.png'),
         ])->assertSessionHasErrors('logo');
         Storage::disk('public')->assertDirectoryEmpty('branding');
+    }
+
+    public function test_favicon_upload_replaces_the_old_one_and_is_used_in_the_page_head(): void
+    {
+        Storage::fake('public');
+        Storage::disk('public')->put('branding/old.ico', 'old');
+        Storage::disk('public')->put('branding/logo.png', 'logo');
+        Setting::store(BrandingSettings::FAVICON, 'branding/old.ico');
+        Setting::store(BrandingSettings::LOGO, 'branding/logo.png');
+
+        $this->actingAs($this->manager())->post(route('admin.branding.update'), [
+            'name' => 'Ruby', 'version' => '1.0.0', 'remove_logo' => false,
+            'favicon' => UploadedFile::fake()->image('icon.png', 512, 512),
+        ])->assertSessionHasNoErrors();
+
+        $path = Setting::valueOf(BrandingSettings::FAVICON);
+        $url = Storage::disk('public')->url($path);
+        Storage::disk('public')->assertExists($path);
+        Storage::disk('public')->assertMissing('branding/old.ico');
+        $this->assertSame('branding/logo.png', Setting::valueOf(BrandingSettings::LOGO));
+        Storage::disk('public')->assertExists('branding/logo.png');
+        $this->get(route('home'))
+            ->assertSee('<link rel="icon" href="'.$url.'">', false)
+            ->assertInertia(fn (Assert $page) => $page->where('branding.favicon_url', $url));
+    }
+
+    public function test_ico_favicons_are_accepted(): void
+    {
+        Storage::fake('public');
+        $png = UploadedFile::fake()->image('icon.png', 16, 16)->getContent();
+        $ico = pack('vvv', 0, 1, 1).pack('CCCCvvVV', 16, 16, 0, 0, 1, 32, strlen($png), 22).$png;
+
+        $this->actingAs($this->manager())->post(route('admin.branding.update'), [
+            'name' => 'Ruby', 'version' => '1.0.0', 'remove_logo' => false,
+            'favicon' => UploadedFile::fake()->createWithContent('favicon.ico', $ico),
+        ])->assertSessionHasNoErrors();
+
+        $this->assertStringEndsWith('.ico', Setting::valueOf(BrandingSettings::FAVICON));
+    }
+
+    public function test_unsafe_and_oversized_favicons_are_rejected(): void
+    {
+        Storage::fake('public');
+        $manager = $this->manager();
+        $uploads = [
+            UploadedFile::fake()->createWithContent('icon.svg', '<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>'),
+            UploadedFile::fake()->createWithContent('icon.png', '<?php echo "hi";'),
+            UploadedFile::fake()->image('huge.png')->size(513),
+        ];
+        foreach ($uploads as $favicon) {
+            $this->actingAs($manager)->post(route('admin.branding.update'), [
+                'name' => 'Ruby', 'version' => '1.0.0', 'remove_logo' => false, 'favicon' => $favicon,
+            ])->assertSessionHasErrors('favicon');
+        }
+        $this->assertDatabaseMissing('settings', ['key' => BrandingSettings::FAVICON]);
+        Storage::disk('public')->assertDirectoryEmpty('branding');
+    }
+
+    public function test_removing_the_favicon_deletes_it_and_restores_the_default(): void
+    {
+        Storage::fake('public');
+        Storage::disk('public')->put('branding/icon.png', 'icon');
+        Setting::store(BrandingSettings::FAVICON, 'branding/icon.png');
+        $manager = $this->manager();
+
+        $this->actingAs($manager)->post(route('admin.branding.update'), [
+            'name' => 'Ruby', 'version' => '1.0.0', 'remove_logo' => false, 'remove_favicon' => true,
+            'favicon' => UploadedFile::fake()->image('new.png'),
+        ])->assertSessionHasErrors('favicon');
+        Storage::disk('public')->assertExists('branding/icon.png');
+
+        $this->post(route('admin.branding.update'), [
+            'name' => 'Ruby', 'version' => '1.0.0', 'remove_logo' => false, 'remove_favicon' => true,
+        ])->assertSessionHasNoErrors();
+
+        $this->assertNull(Setting::valueOf(BrandingSettings::FAVICON));
+        Storage::disk('public')->assertMissing('branding/icon.png');
+        $this->get(route('home'))->assertSee('<link rel="icon" href="'.asset('favicon.ico').'">', false);
     }
 
     private function manager(): User

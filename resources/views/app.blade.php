@@ -5,6 +5,7 @@
         <meta name="viewport" content="width=device-width, initial-scale=1">
 
         <title>{{ app(\App\Services\BrandingSettings::class)->publicDetails()['name'] }}</title>
+        @include('partials.favicon')
 
         @viteReactRefresh
         @vite(['resources/css/app.css', 'resources/js/app.js'])
