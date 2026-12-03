@@ -23,6 +23,8 @@ class BrandingSettings
 
     public const LOGO = 'branding.logo_path';
 
+    public const FAVICON = 'branding.favicon_path';
+
     public const LAUNCHED_ON = 'branding.launched_on';
 
     public const ABOUT_PAGE_VISIBLE = 'site.about_page_visible';
@@ -35,7 +37,7 @@ class BrandingSettings
     public const BOILERPLATE_NAME = 'Ìpìlẹ̀';
 
     /**
-     * @return array{name: string, organisation_name: ?string, service_name: ?string, contact_email: ?string, version: string, logo_url: ?string, launched_on: ?string}
+     * @return array{name: string, organisation_name: ?string, service_name: ?string, contact_email: ?string, version: string, logo_url: ?string, favicon_url: ?string, launched_on: ?string}
      */
     public function publicDetails(): array
     {
@@ -48,8 +50,19 @@ class BrandingSettings
             'contact_email' => Setting::valueOf(self::CONTACT_EMAIL),
             'version' => Setting::valueOf(self::VERSION, '0.1.0'),
             'logo_url' => $path ? Storage::disk('public')->url($path) : null,
+            'favicon_url' => $this->faviconUrl(),
             'launched_on' => Setting::valueOf(self::LAUNCHED_ON),
         ];
+    }
+
+    /**
+     * The uploaded browser-tab icon, or null to use the default `public/favicon.ico`.
+     */
+    public function faviconUrl(): ?string
+    {
+        $path = Setting::valueOf(self::FAVICON);
+
+        return $path ? Storage::disk('public')->url($path) : null;
     }
 
     /**
@@ -132,18 +145,31 @@ class BrandingSettings
      * @param  ?string  $organisationName  The business behind the app, used in legal pages and the copyright line; null falls back to the app name.
      * @param  ?string  $serviceName  The service the legal pages cover; null falls back to the app name.
      * @param  ?string  $contactEmail  Public contact address used in legal pages.
+     * @param  ?UploadedFile  $favicon  New browser-tab icon (ICO or PNG).
+     * @param  bool  $removeFavicon  Go back to the default `public/favicon.ico`.
      */
-    public function update(string $name, string $version, ?string $launchedOn, ?UploadedFile $logo, bool $removeLogo, ?bool $aboutPageVisible = null, ?bool $creditVisible = null, ?string $organisationName = null, ?string $serviceName = null, ?string $contactEmail = null): void
+    public function update(string $name, string $version, ?string $launchedOn, ?UploadedFile $logo, bool $removeLogo, ?bool $aboutPageVisible = null, ?bool $creditVisible = null, ?string $organisationName = null, ?string $serviceName = null, ?string $contactEmail = null, ?UploadedFile $favicon = null, bool $removeFavicon = false): void
     {
-        $oldPath = Setting::valueOf(self::LOGO);
-        $newPath = $logo?->store('branding', 'public');
+        $images = [
+            self::LOGO => ['field' => 'logo', 'upload' => $logo, 'remove' => $removeLogo],
+            self::FAVICON => ['field' => 'favicon', 'upload' => $favicon, 'remove' => $removeFavicon],
+        ];
+        $oldPaths = [];
+        $newPaths = [];
 
-        if ($logo && ! $newPath) {
-            throw ValidationException::withMessages(['logo' => 'The logo could not be stored. Please try again.']);
+        foreach ($images as $key => $image) {
+            $oldPaths[$key] = Setting::valueOf($key);
+            $newPaths[$key] = $image['upload']?->store('branding', 'public') ?: null;
+
+            if ($image['upload'] && ! $newPaths[$key]) {
+                Storage::disk('public')->delete(array_values(array_filter($newPaths)));
+
+                throw ValidationException::withMessages([$image['field'] => "The {$image['field']} could not be stored. Please try again."]);
+            }
         }
 
         try {
-            DB::transaction(function () use ($name, $version, $launchedOn, $newPath, $removeLogo, $aboutPageVisible, $creditVisible, $organisationName, $serviceName, $contactEmail): void {
+            DB::transaction(function () use ($name, $version, $launchedOn, $images, $newPaths, $aboutPageVisible, $creditVisible, $organisationName, $serviceName, $contactEmail): void {
                 Setting::store(self::NAME, $name);
                 Setting::store(self::ORGANISATION_NAME, $organisationName);
                 Setting::store(self::SERVICE_NAME, $serviceName);
@@ -159,20 +185,24 @@ class BrandingSettings
                     Setting::store(self::CREDIT_VISIBLE, $creditVisible ? '1' : '0');
                 }
 
-                if ($newPath || $removeLogo) {
-                    Setting::store(self::LOGO, $newPath ?: null);
+                foreach ($images as $key => $image) {
+                    if ($newPaths[$key] || $image['remove']) {
+                        Setting::store($key, $newPaths[$key]);
+                    }
                 }
             });
         } catch (Throwable $exception) {
-            if ($newPath) {
-                Storage::disk('public')->delete($newPath);
-            }
+            Storage::disk('public')->delete(array_values(array_filter($newPaths)));
 
             throw $exception;
         }
 
-        if (($newPath || $removeLogo) && $oldPath && str_starts_with($oldPath, 'branding/')) {
-            Storage::disk('public')->delete($oldPath);
+        foreach ($images as $key => $image) {
+            $oldPath = $oldPaths[$key];
+
+            if (($newPaths[$key] || $image['remove']) && $oldPath && str_starts_with($oldPath, 'branding/')) {
+                Storage::disk('public')->delete($oldPath);
+            }
         }
     }
 }
