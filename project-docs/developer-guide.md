@@ -86,7 +86,9 @@ Add a line to `resources/js/appNavigation.ts`:
 { label: 'Reports', href: '/reports', permission: 'view_reports' },
 ```
 
-`permission` is optional. It only hides the link, so protect the route too (next recipe). Operators can also add links without code in **Admin → Sidebar menu**.
+`icon` is optional: pick a name from `resources/js/components/ui/NavIcon.tsx`.
+
+`permission` is optional too. It only hides the link, so protect the route too (next recipe). Operators can also add links without code in **Admin → Menus**.
 
 ### …limit something to certain users
 
@@ -119,7 +121,7 @@ Operator settings live in the database and are edited in the admin area, never i
    Setting::store('reports.weekly_email', $enabled ? '1' : '0');
    ```
 2. **Add the admin page:** a controller plus a page wrapped in `AdminLayout` (copy `Admin/Theme.tsx` and its controller as a starting point). Put the routes in `routes/app.php` with `->middleware(['permission:manage_settings', 'security.track:admin.settings_changed'])`. The second middleware records the change in the security log.
-3. **List it in the admin menu:** add an entry to `resources/js/productAdminNavigation.ts`, as a new group or inside one of Ìpìlẹ̀'s groups (`{ group: 'Platform', sections: [...] }`), with the same permission as the route.
+3. **List it in the admin menu:** add an entry to `resources/js/productAdminNavigation.ts`, as a new group or inside one of Ìpìlẹ̀'s groups (`{ group: 'Platform', sections: [...] }`), with the same permission as the route. A group with one page shows in the menu as a direct link named after that page; give a new group an `icon` from `resources/js/components/ui/NavIcon.tsx`.
 
 **One value per team** instead of one for the whole site? Use `TeamSetting::valueOf($team, 'reports.weekly_summary', '1')` and `TeamSetting::store(...)`. `TeamSetting::resolve($team, $key)` returns the team's value, else the site-wide `Setting`, else the default.
 

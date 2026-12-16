@@ -73,7 +73,6 @@ class HandleInertiaRequests extends Middleware
                 : null,
             'boilerplateCredit' => fn () => app(BrandingSettings::class)->creditVisible() ? BrandingSettings::BOILERPLATE_NAME : null,
             'navigation' => fn () => $user ? app(NavigationSettings::class)->forUser($user) : [],
-            'navigationSettingsUrl' => $user?->can('manage_settings') ? route('admin.navigation.edit') : null,
             // Header links on public pages (Admin → Menus), plus Blog while the blog is switched on.
             'siteMenu' => fn () => app(NavigationSettings::class)->siteMenu(),
             // Languages visitors can switch public pages to (Admin → Languages); null while translation is off.

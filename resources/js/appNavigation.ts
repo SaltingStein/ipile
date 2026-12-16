@@ -1,3 +1,5 @@
+import type { NavIconName } from './components/ui/NavIcon';
+
 /**
  * Your app's links in the workspace sidebar, shown under Dashboard in this order.
  * Add an entry when you add a page in routes/app.php (`php artisan ipile:page Reports --nav` does it for you).
@@ -8,6 +10,8 @@ export interface AppNavigationItem {
     label: string;
     href: string;
     permission?: string;
+    /** An icon from components/ui/NavIcon.tsx; a page when left out. */
+    icon?: NavIconName;
 }
 
 export const appNavigation: AppNavigationItem[] = [

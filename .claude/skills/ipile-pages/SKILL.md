@@ -62,8 +62,8 @@ Then in the controller: `Gate::authorize('viewInvoices', $team)` with `$team = $
 
 ## Sidebar and admin menu
 
-- Workspace sidebar: `resources/js/appNavigation.ts` entries `{ label, href, permission? }`.
-- Admin pages go in `resources/js/productAdminNavigation.ts` (never edit `adminNavigation.ts`, which is Ìpìlẹ̀'s) with the same permissions as the route, and use `AdminLayout`. An entry is a new group `{ title, description, sections }` or pages added to one of Ìpìlẹ̀'s groups `{ group: 'Platform', sections }`. Ìpìlẹ̀'s groups by purpose: Appearance (look, menus and languages), Post manager (blog), Forms, Campaigns (landing pages), Security (access and monitoring), Platform (connected services, messages, the site assistant), Developers (API access and docs), Legal & privacy. For product features, add a group named after the product area (e.g. "Billing") rather than squeezing them into Ìpìlẹ̀'s groups.
+- Workspace sidebar: `resources/js/appNavigation.ts` entries `{ label, href, permission?, icon? }` (icon names: `components/ui/NavIcon.tsx`).
+- Admin pages go in `resources/js/productAdminNavigation.ts` (never edit `adminNavigation.ts`, which is Ìpìlẹ̀'s) with the same permissions as the route, and use `AdminLayout`. An entry is a new group `{ title, description, icon?, sections }` (a group with one page shows as a direct link named after that page) or pages added to one of Ìpìlẹ̀'s groups `{ group: 'Platform', sections }`. Ìpìlẹ̀'s groups by purpose: Appearance (look, menus and languages), Post manager (blog), Forms, Campaigns (landing pages), Security (access and monitoring), Platform (connected services, messages, the site assistant), Developers (API access and docs), Legal & privacy. For product features, add a group named after the product area (e.g. "Billing") rather than squeezing them into Ìpìlẹ̀'s groups.
 - Operators can add links without code in Admin → Appearance → Menus; do not duplicate those.
 
 ## Dashboard

@@ -12,6 +12,7 @@ export const productAdminNavigation: ProductAdminEntry[] = [
     // {
     //     title: 'Billing',
     //     description: 'Invoices and refunds.',
+    //     icon: 'folder', // optional, from components/ui/NavIcon.tsx
     //     sections: [{ title: 'Invoices', href: '/admin/invoices', description: 'Every invoice and its status.', permissions: ['manage_invoices'] }],
     // },
     // Pages added to the end of one of Ìpìlẹ̀'s groups:

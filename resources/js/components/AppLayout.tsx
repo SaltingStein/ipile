@@ -31,7 +31,7 @@ export default function AppLayout({ title, children }: AppLayoutProps) {
 
 
     return (
-        <div className="min-h-screen bg-slate-950 text-slate-100 lg:grid lg:grid-cols-[16rem_minmax(0,1fr)] lg:grid-rows-[auto_1fr_auto]" onKeyDown={(event) => { if (event.key === 'Escape') setSidebarOpen(false); }}>
+        <div className="min-h-screen bg-slate-950 text-slate-100 lg:grid lg:grid-cols-[15rem_minmax(0,1fr)] lg:grid-rows-[auto_1fr_auto]" onKeyDown={(event) => { if (event.key === 'Escape') setSidebarOpen(false); }}>
             <Head title={`${title} | ${branding.name}`} />
             <header className="border-b border-slate-800 lg:col-start-2 lg:row-start-1">
                 <nav className="mx-auto flex max-w-5xl flex-wrap items-center gap-3 px-4 py-4 text-sm sm:gap-6 sm:px-6">
