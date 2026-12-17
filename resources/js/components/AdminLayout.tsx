@@ -14,8 +14,7 @@ interface AdminLayoutProps {
 }
 
 export default function AdminLayout({ title, children }: AdminLayoutProps) {
-    const { status, branding } = usePage<SharedPageProps>().props;
-    const { url } = usePage();
+    const { props: { status, branding }, url } = usePage<SharedPageProps>();
     const [sidebarOpen, setSidebarOpen] = useState(false);
 
     useEffect(() => setSidebarOpen(false), [url]);

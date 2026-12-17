@@ -1,6 +1,6 @@
 import { Link, usePage } from '@inertiajs/react';
 import { useEffect, useRef, useState } from 'react';
-import type { CSSProperties } from 'react';
+import type { CSSProperties, FocusEvent, MouseEvent } from 'react';
 import AppBrand from '../AppBrand';
 import NavIcon from './NavIcon';
 import type { NavIconName } from './NavIcon';
@@ -33,6 +33,9 @@ interface SidebarProps {
 const focusRing = 'focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-emerald-400';
 const pathOf = (href: string) => href.split(/[?#]/)[0];
 
+/** An item's pages, or none when it has no submenu (an empty list counts as none). */
+const pagesOf = (item: SidebarItem) => (item.pages?.length ? item.pages : null);
+
 /**
  * The left-hand menu shared by the workspace and the admin area.
  */
@@ -43,7 +46,7 @@ export default function Sidebar({ id, label, homeHref, blocks, open, onNavigate 
     const visibleBlocks = blocks.filter((block) => block.length > 0);
 
     const activePath = visibleBlocks.flat()
-        .flatMap((item) => item.pages ?? [item])
+        .flatMap((item) => pagesOf(item) ?? [item])
         .filter((link: SidebarLink & { exact?: boolean }) => {
             const path = pathOf(link.href);
 
@@ -55,6 +58,7 @@ export default function Sidebar({ id, label, homeHref, blocks, open, onNavigate 
     const ariaCurrent = (link: SidebarLink) => (currentPath === pathOf(link.href) ? 'page' as const : undefined);
 
     useEffect(() => () => window.clearTimeout(flyoutTimer.current), []);
+    useEffect(() => closeFlyout(), [currentPath]);
 
     /** A short wait before switching or closing lets the pointer cross other rows on its way into an open flyout. */
     function afterPause(change: () => void) {
@@ -87,7 +91,8 @@ export default function Sidebar({ id, label, homeHref, blocks, open, onNavigate 
     );
 
     function renderItem(item: SidebarItem, key: string) {
-        const holdsCurrentPage = item.pages ? item.pages.some(isActive) : isActive(item);
+        const pages = pagesOf(item);
+        const holdsCurrentPage = pages ? pages.some(isActive) : isActive(item);
         const flyoutOpen = flyout?.href === item.href && !holdsCurrentPage;
         const classes = `flex items-center gap-3 rounded-md px-3 py-2 text-sm transition ${focusRing} ${holdsCurrentPage ? 'bg-emerald-500/10 font-semibold text-emerald-300' : `text-slate-300 hover:bg-slate-800 hover:text-slate-50 ${flyoutOpen ? 'bg-slate-800 text-slate-50' : ''}`}`;
         const content = (
@@ -108,7 +113,7 @@ export default function Sidebar({ id, label, homeHref, blocks, open, onNavigate 
             );
         }
 
-        if (!item.pages) {
+        if (!pages) {
             return (
                 <li key={key}>
                     <Link href={item.href} onClick={onNavigate} aria-current={ariaCurrent(item)} className={classes}>{content}</Link>
@@ -116,22 +121,26 @@ export default function Sidebar({ id, label, homeHref, blocks, open, onNavigate 
             );
         }
 
+        /** The section holding the current page already lists its pages, so it never opens a flyout. */
+        const flyoutHandlers = holdsCurrentPage ? {} : {
+            onMouseEnter: ({ currentTarget }: MouseEvent<HTMLLIElement>) => afterPause(() => openFlyout(item.href, currentTarget)),
+            onMouseLeave: () => afterPause(closeFlyout),
+            onFocus: (event: FocusEvent<HTMLLIElement>) => { if (!flyoutOpen) { openFlyout(item.href, event.currentTarget); } },
+            onBlur: (event: FocusEvent<HTMLLIElement>) => { if (!event.currentTarget.contains(event.relatedTarget)) { closeFlyout(); } },
+        };
+
         return (
-            <li key={key}
-                onMouseEnter={({ currentTarget }) => afterPause(() => openFlyout(item.href, currentTarget))}
-                onMouseLeave={() => afterPause(closeFlyout)}
-                onFocus={(event) => { if (!flyoutOpen) { openFlyout(item.href, event.currentTarget); } }}
-                onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) { closeFlyout(); } }}>
+            <li key={key} {...flyoutHandlers}>
                 <Link href={item.href} onClick={onNavigate} aria-expanded={holdsCurrentPage || flyoutOpen} className={classes}>{content}</Link>
                 {holdsCurrentPage && (
                     <ul aria-label={item.label} className="pt-1 pb-2">
-                        {item.pages.map((page) => pageLink(page, 'pr-3 pl-[2.625rem]'))}
+                        {pages.map((page) => pageLink(page, 'pr-3 pl-[2.625rem]'))}
                     </ul>
                 )}
                 {flyoutOpen && (
                     <div style={flyout.style} className="fixed z-40 pl-1.5">
                         <ul aria-label={item.label} className="min-w-48 rounded-lg border border-slate-700 bg-slate-900 p-1.5 shadow-xl">
-                            {item.pages.map((page) => pageLink(page, 'px-3 hover:bg-slate-800'))}
+                            {pages.map((page) => pageLink(page, 'px-3 hover:bg-slate-800'))}
                         </ul>
                     </div>
                 )}
@@ -141,7 +150,7 @@ export default function Sidebar({ id, label, homeHref, blocks, open, onNavigate 
 
     return (
         <aside id={id} onScroll={closeFlyout} onKeyDown={(event) => { if (event.key === 'Escape') { closeFlyout(); } }}
-            className={`border-b border-slate-800 bg-slate-900/70 px-3 py-4 lg:sticky lg:top-0 lg:z-40 lg:col-start-1 lg:row-span-3 lg:row-start-1 lg:block lg:h-screen lg:overflow-y-auto lg:border-r lg:border-b-0 ${open ? 'block' : 'hidden'}`}>
+            className={`border-b border-slate-800 bg-slate-900/70 px-3 py-4 lg:sticky lg:top-0 lg:z-40 lg:col-start-1 lg:row-span-full lg:block lg:h-screen lg:overflow-y-auto lg:border-r lg:border-b-0 ${open ? 'block' : 'hidden'}`}>
             <Link href={homeHref} onClick={onNavigate} className={`mb-5 hidden rounded-md px-3 py-1 text-lg font-semibold tracking-wide text-emerald-400 lg:block ${focusRing}`}>
                 <AppBrand />
             </Link>
