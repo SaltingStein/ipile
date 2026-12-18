@@ -60,6 +60,19 @@ export default function Sidebar({ id, label, homeHref, blocks, open, onNavigate 
     useEffect(() => () => window.clearTimeout(flyoutTimer.current), []);
     useEffect(() => closeFlyout(), [currentPath]);
 
+    /** Escape closes an open flyout wherever focus is, including one opened by hovering while typing elsewhere. */
+    const flyoutIsOpen = flyout !== null;
+    useEffect(() => {
+        if (!flyoutIsOpen) {
+            return;
+        }
+
+        const closeOnEscape = (event: KeyboardEvent) => { if (event.key === 'Escape') { closeFlyout(); } };
+        window.addEventListener('keydown', closeOnEscape);
+
+        return () => window.removeEventListener('keydown', closeOnEscape);
+    }, [flyoutIsOpen]);
+
     /** A short wait before switching or closing lets the pointer cross other rows on its way into an open flyout. */
     function afterPause(change: () => void) {
         window.clearTimeout(flyoutTimer.current);
@@ -73,6 +86,8 @@ export default function Sidebar({ id, label, homeHref, blocks, open, onNavigate 
 
     /** The menu scrolls, so the flyout is fixed to the window; in the lower half it grows upwards to stay on screen. */
     function openFlyout(href: string, row: HTMLElement) {
+        window.clearTimeout(flyoutTimer.current);
+
         if (!window.matchMedia('(min-width: 1024px)').matches) {
             return;
         }
@@ -149,7 +164,7 @@ export default function Sidebar({ id, label, homeHref, blocks, open, onNavigate 
     }
 
     return (
-        <aside id={id} onScroll={closeFlyout} onKeyDown={(event) => { if (event.key === 'Escape') { closeFlyout(); } }}
+        <aside id={id} onScroll={closeFlyout}
             className={`border-b border-slate-800 bg-slate-900/70 px-3 py-4 lg:sticky lg:top-0 lg:z-40 lg:col-start-1 lg:row-span-full lg:block lg:h-screen lg:overflow-y-auto lg:border-r lg:border-b-0 ${open ? 'block' : 'hidden'}`}>
             <Link href={homeHref} onClick={onNavigate} className={`mb-5 hidden rounded-md px-3 py-1 text-lg font-semibold tracking-wide text-emerald-400 lg:block ${focusRing}`}>
                 <AppBrand />
