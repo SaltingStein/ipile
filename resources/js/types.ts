@@ -72,7 +72,6 @@ export interface SharedPageProps extends PageProps {
     canRegister: boolean;
     canStartGuest: boolean;
     navigation: NavigationItem[];
-    navigationSettingsUrl: string | null;
     siteMenu: { label: string; href: string }[];
     siteLanguages: SiteLanguages | null;
     assistantEnabled: boolean;

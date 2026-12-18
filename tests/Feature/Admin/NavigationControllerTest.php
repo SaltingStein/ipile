@@ -48,7 +48,7 @@ class NavigationControllerTest extends TestCase
 
         $member = User::factory()->create();
         $this->actingAs($member)->get(route('dashboard'))->assertInertia(fn (Assert $page) => $page
-            ->where('navigation', [$items[0]])->where('navigationSettingsUrl', null));
+            ->where('navigation', [$items[0]]));
 
         $member->givePermissionTo('view_billing');
         $this->actingAs($member)->get(route('dashboard'))->assertInertia(fn (Assert $page) => $page
@@ -63,7 +63,7 @@ class NavigationControllerTest extends TestCase
 
         $this->actingAs($admin)->put(route('admin.navigation.update'), ['items' => $items])->assertSessionHasNoErrors();
         $this->actingAs($admin)->get(route('dashboard'))->assertInertia(fn (Assert $page) => $page
-            ->where('navigation', $items)->where('navigationSettingsUrl', route('admin.navigation.edit')));
+            ->where('navigation', $items));
     }
 
     public function test_anonymous_visitors_cannot_open_or_update_shared_navigation(): void

@@ -1,3 +1,4 @@
+import type { NavIconName } from './components/ui/NavIcon';
 import { productAdminNavigation } from './productAdminNavigation';
 
 /**
@@ -11,9 +12,16 @@ export interface AdminSection {
     description: string;
 }
 
+/**
+ * Where a group sits in the admin menu; a thin line separates the blocks. Product groups always come last.
+ */
+export type AdminBlock = 'content' | 'site' | 'system' | 'product';
+
 export interface AdminGroup {
     title: string;
     description: string;
+    icon: NavIconName;
+    block: AdminBlock;
     sections: AdminSection[];
 }
 
@@ -24,6 +32,8 @@ export interface AdminSectionDefinition extends AdminSection {
 export interface AdminGroupDefinition {
     title: string;
     description: string;
+    /** An icon from components/ui/NavIcon.tsx; a folder when left out. */
+    icon?: NavIconName;
     sections: AdminSectionDefinition[];
 }
 
@@ -37,10 +47,40 @@ export type IpileAdminGroup = 'Appearance' | 'Post manager' | 'Forms' | 'Campaig
  */
 export type ProductAdminEntry = AdminGroupDefinition | { group: IpileAdminGroup; sections: AdminSectionDefinition[] };
 
-const ipileAdminGroups: (AdminGroupDefinition & { title: IpileAdminGroup })[] = [
+const ipileAdminGroups: (AdminGroupDefinition & { title: IpileAdminGroup; block: AdminBlock })[] = [
+    {
+        title: 'Post manager',
+        description: 'News, stories and announcements.',
+        icon: 'pencil',
+        block: 'content',
+        sections: [
+            { title: 'Blog', href: '/admin/blog', description: 'Switch the blog on or off, sort posts into categories and write, schedule and publish them.', permissions: ['manage_blog'] },
+        ],
+    },
+    {
+        title: 'Forms',
+        description: 'Collect sign-ups, registrations and feedback without code.',
+        icon: 'form',
+        block: 'content',
+        sections: [
+            { title: 'Forms', href: '/admin/forms', description: 'Drag-and-drop site forms and extra sign-up questions.', permissions: ['manage_forms'] },
+        ],
+    },
+    {
+        title: 'Campaigns',
+        description: 'Landing pages for launches, events and promotions.',
+        icon: 'megaphone',
+        block: 'content',
+        sections: [
+            { title: 'Campaign pages', href: '/admin/campaigns', description: 'Build landing pages from a template with banners, videos, buttons and forms.', permissions: ['manage_campaigns'] },
+            { title: 'Marketing page', href: '/admin/marketing', description: 'Enable the free Ìpìlẹ̀ community homepage and set its GitHub link.', permissions: ['manage_settings'] },
+        ],
+    },
     {
         title: 'Appearance',
         description: 'How your site looks, what people see in the menu and which languages it speaks.',
+        icon: 'palette',
+        block: 'site',
         sections: [
             { title: 'Branding', href: '/admin/branding', description: 'App name, logo, version, launch date and the public About page.', permissions: ['manage_settings'] },
             { title: 'Themes', href: '/admin/theme', description: 'Site-wide colours and the landing page layout.', permissions: ['manage_settings'] },
@@ -49,30 +89,20 @@ const ipileAdminGroups: (AdminGroupDefinition & { title: IpileAdminGroup })[] = 
         ],
     },
     {
-        title: 'Post manager',
-        description: 'News, stories and announcements.',
+        title: 'Legal & privacy',
+        description: 'Public policies and visitor consent.',
+        icon: 'scales',
+        block: 'site',
         sections: [
-            { title: 'Blog', href: '/admin/blog', description: 'Switch the blog on or off, sort posts into categories and write, schedule and publish them.', permissions: ['manage_blog'] },
-        ],
-    },
-    {
-        title: 'Forms',
-        description: 'Collect sign-ups, registrations and feedback without code.',
-        sections: [
-            { title: 'Forms', href: '/admin/forms', description: 'Drag-and-drop site forms and extra sign-up questions.', permissions: ['manage_forms'] },
-        ],
-    },
-    {
-        title: 'Campaigns',
-        description: 'Landing pages for launches, events and promotions.',
-        sections: [
-            { title: 'Marketing page', href: '/admin/marketing', description: 'Enable the free Ìpìlẹ̀ community homepage and set its GitHub link.', permissions: ['manage_settings'] },
-            { title: 'Campaign pages', href: '/admin/campaigns', description: 'Build landing pages from a template with banners, videos, buttons and forms.', permissions: ['manage_campaigns'] },
+            { title: 'Legal pages', href: '/admin/legal', description: 'Privacy, Terms and Cookie Policy drafts, publishing and history.', permissions: ['edit_legal_content', 'publish_legal_content'] },
+            { title: 'Consent notices', href: '/admin/consent', description: 'Cookie, NDPR and GDPR notices and visitor preferences.', permissions: ['manage_settings', 'edit_legal_content'] },
         ],
     },
     {
         title: 'Security',
         description: 'Who can sign in, what they can do, and Aegis threat monitoring.',
+        icon: 'shield',
+        block: 'system',
         sections: [
             { title: 'Roles & permissions', href: '/admin/access', description: 'Assign roles to users and choose what each role can do.', permissions: ['manage_access'] },
             { title: 'Sign-in & 2FA', href: '/admin/authentication', description: 'Registration, two-factor rules, trusted devices, API token lifetimes and social sign-in.', permissions: ['manage_settings'] },
@@ -85,6 +115,8 @@ const ipileAdminGroups: (AdminGroupDefinition & { title: IpileAdminGroup })[] = 
     {
         title: 'Platform',
         description: 'Connected services, outgoing messages and the site assistant.',
+        icon: 'plug',
+        block: 'system',
         sections: [
             { title: 'Integrations', href: '/admin/integrations', description: 'Payments, SMS, email, analytics and AI providers.', permissions: ['manage_integrations'] },
             { title: 'Notifications', href: '/admin/notifications', description: 'Email and SMS for sign-ups, security alerts, invitations and payments.', permissions: ['manage_settings'] },
@@ -95,24 +127,18 @@ const ipileAdminGroups: (AdminGroupDefinition & { title: IpileAdminGroup })[] = 
     {
         title: 'Developers',
         description: 'API access for apps and integrations, and the developer documentation.',
+        icon: 'code',
+        block: 'system',
         sections: [
             { title: 'API documentation', href: '/admin/api-docs', description: 'Who can open the API docs (/docs/api) and developer portal (/developers).', permissions: ['manage_settings'] },
         ],
     },
-    {
-        title: 'Legal & privacy',
-        description: 'Public policies and visitor consent.',
-        sections: [
-            { title: 'Legal pages', href: '/admin/legal', description: 'Privacy, Terms and Cookie Policy drafts, publishing and history.', permissions: ['edit_legal_content', 'publish_legal_content'] },
-            { title: 'Consent notices', href: '/admin/consent', description: 'Cookie, NDPR and GDPR notices and visitor preferences.', permissions: ['manage_settings', 'edit_legal_content'] },
-        ],
-    },
 ];
 
-const adminGroupDefinitions: AdminGroupDefinition[] = productAdminNavigation.reduce<AdminGroupDefinition[]>(
+const adminGroupDefinitions = productAdminNavigation.reduce<(AdminGroupDefinition & { block: AdminBlock })[]>(
     (groups, entry) => 'group' in entry
         ? groups.map((group) => (group.title === entry.group ? { ...group, sections: [...group.sections, ...entry.sections] } : group))
-        : [...groups, entry],
+        : [...groups, { ...entry, block: 'product' }],
     ipileAdminGroups,
 );
 
@@ -126,9 +152,11 @@ export const adminPermissions = [...new Set(adminGroupDefinitions.flatMap((group
  */
 export function adminNavigation(can: (permission: string) => boolean): AdminGroup[] {
     return adminGroupDefinitions
-        .map(({ title, description, sections }) => ({
+        .map(({ title, description, icon = 'folder', block, sections }) => ({
             title,
             description,
+            icon,
+            block,
             sections: sections
                 .filter((section) => section.permissions.some(can))
                 .map(({ title: sectionTitle, href, description: sectionDescription }) => ({ title: sectionTitle, href, description: sectionDescription })),
